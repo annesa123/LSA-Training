@@ -69,24 +69,6 @@ apache2 -v                     # Apache/2.4.x (Ubuntu)
 sudo systemctl status apache2 --no-pager
 sudo systemctl is-enabled apache2
 ```
-
-Cek modul yang aktif:
-
-```bash
-apache2ctl -M | sort
-sudo ss -tlnp | grep :80
-```
-
-### 1.2.2 Uji halaman default
-
-```bash
-curl -I http://127.0.0.1/
-curl -s http://127.0.0.1/ | head -20
-```
-
-Halaman `Apache2 Ubuntu Default Page` muncul dari
-`/var/www/html/index.html`.
-
 ### 1.2.3 LAB-1.1 — Virtual host `www.lab.local`
 
 **a. Siapkan direktori & konten**
