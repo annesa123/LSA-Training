@@ -102,6 +102,8 @@ Format `combined`:
 ### 2.1 LAB — Basic authentication
 
 ```bash
+sudo mkdir -p /var/www/lab.local/public_html/private
+echo '<h1>AREA TERBATAS</h1>' | sudo tee /var/www/lab.local/public_html/private/index.html
 sudo apt install -y apache2-utils
 sudo htpasswd -c /etc/apache2/.htpasswd budi        # tambah user
 sudo chown root:www-data /etc/apache2/.htpasswd
@@ -109,6 +111,7 @@ sudo chmod 640 /etc/apache2/.htpasswd
 ```
 
 Tambahkan ke vhost:
+vi /etc/apache2/sites-available/lab.local.conf
 
 ```apache
     <Directory /var/www/lab.local/public_html/private>
@@ -124,46 +127,10 @@ Tambahkan ke vhost:
 sudo a2enmod auth_basic authn_file
 sudo apache2ctl configtest && sudo systemctl reload apache2
 
-curl -I http://www.lab.local/private/                 # 401 Unauthorized
-curl -I -u budi:SALAH http://www.lab.local/private/   # 401
-curl -I -u budi:PASSWORD http://www.lab.local/private/ # 200
-```
-
-### 2.2 LAB — `.htaccess` dan override
-
-```bash
-sudo tee /var/www/lab.local/public_html/docs/.htaccess >/dev/null <<'EOF'
-# hanya berlaku jika AllowOverride mengizinkan
-AuthType Basic
-AuthName "Dokumen Terbatas"
-AuthUserFile /etc/apache2/.htpasswd
-Require user budi
-Options -Indexes
-EOF
 ```
 
 
 # TOPIK 3 — SECURE APACHE (HTTPS)
-
-> **Tujuan:** mengaktifkan TLS, memaksa HTTPS, menerapkan header keamanan, dan
-> memverifikasi kualitas konfigurasi TLS.
-> **Estimasi:** 90 menit · **Lab:** LAB-1.3
-
-## 3.1 Konsep
-
-| Istilah | Arti |
-|---|---|
-| TLS handshake | negosiasi versi/cipher, tukar sertifikat, buat session key |
-| Sertifikat X.509 | identitas server + public key, ditandatangani CA |
-| Self-signed | ditandatangani sendiri → browser memperingatkan (normal di lab) |
-| CA (Certificate Authority) | penerbit sertifikat (Let's Encrypt, internal CA) |
-| SNI | server memilih sertifikat berdasarkan nama host |
-| HSTS | header agar browser selalu memakai HTTPS |
-| Cipher suite | kombinasi algoritma enkripsi |
-
-Di lab tidak ada domain publik, jadi **Let's Encrypt tidak bisa dipakai**
-(butuh validasi DNS/HTTP publik). Kita memakai self-signed, dan opsional
-**CA internal** agar klien tidak menampilkan peringatan.
 
 ## 3.2 Langkah Praktik
 
@@ -182,7 +149,7 @@ sudo openssl req -x509 -nodes -newkey rsa:3072 -days 825 \
   -keyout /etc/ssl/private/lab.local.key \
   -out /etc/ssl/certs/lab.local.crt \
   -subj "/C=ID/ST=DKI Jakarta/L=Jakarta/O=LAB Training/OU=IT/CN=www.lab.local" \
-  -addext "subjectAltName=DNS:www.lab.local,DNS:lab.local,DNS:srv-app.lab.local,DNS:pma.lab.local,DNS:app.lab.local,IP:192.168.10.10" \
+  -addext "subjectAltName=DNS:www.lab.local,DNS:lab.local,DNS:srv-app.lab.local,DNS:pma.lab.local,DNS:app.lab.local,IP:<ip_server>" \
   -addext "keyUsage=critical,digitalSignature,keyEncipherment" \
   -addext "extendedKeyUsage=serverAuth"
 
