@@ -1,20 +1,6 @@
 # HARI 1 — APACHE WEB SERVER & BASIS DATA
 ### Topik 1–6 | 08.00–16.30 | Host utama: `srv-app` (192.168.10.10)
 
-> **Prasyarat hari ini:** lab pada `00-skema-lab.md` sudah berjalan; `srv-app`
-> dapat `apt update`; entri `/etc/hosts` sudah benar; snapshot `H1-start` ada.
-
-**Hasil akhir hari 1**
-
-| Layanan | URL | Keterangan |
-|---|---|---|
-| Web utama | `http://www.lab.local` | vhost Apache |
-| Web aman | `https://www.lab.local` | TLS self-signed, redirect dari 80 |
-| Area terbatas | `https://www.lab.local/private/` | Basic auth |
-| phpMyAdmin | `https://pma.lab.local` | hanya dari 192.168.10.0/24 |
-| Basis data | `appdb` | user `appuser`, tabel `pegawai` |
-
----
 
 # TOPIK 1 — INSTALASI DAN KONFIGURASI APACHE
 
@@ -22,41 +8,6 @@
 > konfigurasi, membuat virtual host berbasis nama, dan membaca log.
 > **Estimasi:** 90 menit · **Lab:** LAB-1.1
 
-## 1.1 Konsep
-
-Apache HTTP Server (httpd) adalah web server modular: hampir semua fitur
-(SSL, rewrite, proxy, auth) berupa modul yang dapat diaktifkan/dimatikan.
-Di Ubuntu, konfigurasi dipecah menjadi banyak berkas kecil dan diaktifkan
-lewat symlink — bukan satu berkas raksasa seperti di RHEL.
-
-| Path | Fungsi |
-|---|---|
-| `/etc/apache2/apache2.conf` | konfigurasi global (ServerRoot, Timeout, Include) |
-| `/etc/apache2/ports.conf` | direktif `Listen` (80, 443, 8080) |
-| `/etc/apache2/envvars` | variabel runtime (`APACHE_RUN_USER=www-data`, `APACHE_LOG_DIR`) |
-| `/etc/apache2/sites-available/` | definisi virtual host (belum aktif) |
-| `/etc/apache2/sites-enabled/` | symlink vhost aktif |
-| `/etc/apache2/conf-available/`, `conf-enabled/` | potongan konfigurasi global |
-| `/etc/apache2/mods-available/`, `mods-enabled/` | modul |
-| `/var/www/` | DocumentRoot |
-| `/var/log/apache2/` | `access.log`, `error.log`, log per-vhost |
-| `/usr/sbin/apache2ctl` | kontrol & diagnosa (`-S`, `-t`, `-M`) |
-
-Perintah kunci:
-
-```bash
-sudo a2ensite <nama>     # aktifkan vhost  (symlink sites-enabled)
-sudo a2dissite <nama>    # nonaktifkan
-sudo a2enmod <modul>     # aktifkan modul
-sudo a2enconf <nama>     # aktifkan conf-available
-sudo apache2ctl configtest   # uji sintaks (harus "Syntax OK")
-sudo apache2ctl -S           # ringkasan vhost & listening port
-sudo systemctl reload apache2    # muat ulang tanpa memutus koneksi
-sudo systemctl restart apache2   # restart penuh (bila modul berubah)
-```
-
-> 💡 `reload` cukup untuk perubahan vhost/konfigurasi; `restart` diperlukan
-> setelah `a2enmod`/`a2dismod` tertentu dan perubahan `ports.conf`.
 
 ## 1.2 Langkah Praktik
 
