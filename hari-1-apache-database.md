@@ -1,5 +1,5 @@
 # HARI 1 — APACHE WEB SERVER & BASIS DATA
-### Topik 1–6 | 08.00–16.30 | Host utama: `srv-app` (192.168.10.10)
+### Topik 1–6 | 08.00–16.30 
 
 
 # TOPIK 1 — INSTALASI DAN KONFIGURASI APACHE
@@ -34,7 +34,7 @@ sudo tee /var/www/lab.local/public_html/index.html >/dev/null <<'EOF'
 <head><meta charset="utf-8"><title>LAB — www.lab.local</title></head>
 <body>
   <h1>Selamat datang di www.lab.local</h1>
-  <p>Web server Apache di Ubuntu 26.04 LTS — srv-app (192.168.10.10)</p>
+  <p>Web server Apache di Ubuntu 26.04 LTS </p>
   <p>Dibangun oleh: <strong>Peserta Pelatihan</strong></p>
 </body>
 </html>
