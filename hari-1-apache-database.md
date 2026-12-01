@@ -98,74 +98,8 @@ Format `combined`:
 
 # TOPIK 2 — ACCESS CONFIGURATION
 
-> **Tujuan:** mengatur siapa yang boleh mengakses direktori/URL, menambah
-> autentikasi dasar, mengatur `.htaccess`, alias, redirect, dan status server.
-> **Estimasi:** 90 menit · **Lab:** LAB-1.2
 
-## 2.1 Konsep
-
-Apache 2.4 memakai direktif **`Require`** (bukan `Order allow,deny` versi 2.2
-yang sudah usang). Konteksnya: `<Directory>`, `<Location>`, `<Files>`,
-`<Limit>`, dan bisa dibungkus `<RequireAll>` / `<RequireAny>` / `<RequireNone>`.
-
-| Direktif | Arti |
-|---|---|
-| `Require all granted` | izinkan semua |
-| `Require all denied` | tolak semua |
-| `Require ip 192.168.10.0/24` | hanya subnet tersebut |
-| `Require host .lab.local` | berdasarkan reverse DNS klien |
-| `Require valid-user` | user terdaftar di AuthUserFile/DB |
-| `Require user budi siti` | user tertentu |
-| `Require group admins` | grup dari AuthGroupFile |
-| `AllowOverride All/None` | izinkan `.htaccess` mengubah konfigurasi |
-
-Hierarki keputusan: konfigurasi di `<Directory>` **menurun** ke subdirektori;
-`.htaccess` hanya berlaku jika `AllowOverride` mengizinkannya.
-
-> ⚠️ `AllowOverride All` di produksi memperlambat Apache dan membuka celah.
-> Gunakan hanya bila aplikasi (mis. WordPress/.htaccess) membutuhkannya.
-
-## 2.2 Langkah Praktik
-
-### 2.2.1 Struktur direktori latihan
-
-```bash
-sudo mkdir -p /var/www/lab.local/public_html/{private,intranet,docs}
-echo '<h1>Area publik</h1>'   | sudo tee /var/www/lab.local/public_html/index2.html
-echo '<h1>AREA TERBATAS</h1>' | sudo tee /var/www/lab.local/public_html/private/index.html
-echo '<h1>Intranet</h1>'      | sudo tee /var/www/lab.local/public_html/intranet/index.html
-echo '<h1>Dokumen</h1>'       | sudo tee /var/www/lab.local/public_html/docs/index.html
-sudo chown -R www-data:www-data /var/www/lab.local
-```
-
-### 2.2.2 LAB-1.2a — Batasi akses berdasarkan IP
-
-Tambahkan ke vhost `lab.local.conf` di dalam `<VirtualHost>`:
-
-```apache
-    # intranet hanya untuk jaringan lab
-    <Directory /var/www/lab.local/public_html/intranet>
-        Require ip 192.168.10.0/24
-        Options -Indexes
-    </Directory>
-
-    # docs: izinkan lab, tolak IP tertentu
-    <Directory /var/www/lab.local/public_html/docs>
-        <RequireAll>
-            Require all granted
-            Require not ip 192.168.10.101
-        </RequireAll>
-    </Directory>
-```
-
-```bash
-sudo apache2ctl configtest && sudo systemctl reload apache2
-curl -I http://www.lab.local/intranet/          # 200 dari srv-app
-# dari client-win 192.168.10.101:
-curl.exe -I http://www.lab.local/docs/          # 403
-```
-
-### 2.2.3 LAB-1.2b — Basic authentication
+### 2.1 LAB — Basic authentication
 
 ```bash
 sudo apt install -y apache2-utils
@@ -196,7 +130,7 @@ curl -I -u budi:SALAH http://www.lab.local/private/   # 401
 curl -I -u budi:PASSWORD http://www.lab.local/private/ # 200
 ```
 
-### 2.2.4 LAB-1.2c — `.htaccess` dan override
+### 2.2 LAB — `.htaccess` dan override
 
 ```bash
 sudo tee /var/www/lab.local/public_html/docs/.htaccess >/dev/null <<'EOF'
@@ -209,85 +143,6 @@ Options -Indexes
 EOF
 ```
 
-Pastikan `<Directory .../docs>` memiliki `AllowOverride AuthConfig` (atau
-`All`). Uji: `curl -I http://www.lab.local/docs/` → `401`.
-
-### 2.2.5 LAB-1.2d — Alias, redirect, status server
-
-Potongan tambahan di vhost:
-
-```apache
-    # alias direktori di luar DocumentRoot
-    Alias /manual "/usr/share/doc/apache2"
-    <Directory "/usr/share/doc/apache2">
-        Require ip 192.168.10.0/24
-        Options -Indexes
-    </Directory>
-
-    # redirect permanen
-    Redirect permanent /lama /intranet/
-
-    # status server (hanya lokal)
-    <Location /server-status>
-        SetHandler server-status
-        Require ip 127.0.0.1
-    </Location>
-```
-
-```bash
-sudo a2enmod status
-sudo apache2ctl configtest && sudo systemctl reload apache2
-
-curl -I http://www.lab.local/lama        # 301 → /intranet/
-curl -s http://127.0.0.1/server-status?auto | head
-```
-
-### 2.2.6 Log akses lanjutan (access logging)
-
-Buat `LogFormat` khusus (waktu respons + user):
-
-```apache
-LogFormat "%h %l %u %t \"%r\" %>s %O %Dus \"%{Referer}i\" \"%{User-Agent}i\"" labformat
-CustomLog /var/www/lab.local/logs/access.log labformat
-```
-
-`%D` = durasi request dalam mikrodetik. Verifikasi dengan satu request lalu
-`tail`.
-
-### 2.2.7 Ringkasan perubahan yang harus ada
-
-| Fitur | Lokasi | Uji |
-|---|---|---|
-| IP restriction | `<Directory intranet>` | 200 dari lab, 403 dari luar |
-| Basic auth | `<Directory private>` | 401 tanpa kredensial |
-| `.htaccess` | `docs/.htaccess` + `AllowOverride` | 401, hanya `budi` |
-| Alias | `Alias /manual` | 200 daftar dokumen |
-| Redirect | `Redirect permanent /lama` | 301 |
-| Status | `/server-status` | 200 hanya localhost |
-
-## 2.3 Verifikasi
-
-```bash
-apache2ctl -t -D DUMP_MODULES | grep -E 'auth_basic|status|rewrite'
-for u in / /private/ /intranet/ /docs/ /lama /server-status; do
-  printf '%-16s ' "$u"; curl -s -o /dev/null -w '%{http_code}\n' -u budi:PASSWORD "http://www.lab.local$u"
-done
-```
-
-Harapan: `/` 200, `/private/` 200 (dengan auth) / 401 (tanpa), `/intranet/` 200,
-`/docs/` 200 untuk budi, `/lama` 301, `/server-status` 403 dari IP non-lokal.
-
-## 2.4 Troubleshooting
-
-| Gejala | Penyebab | Solusi |
-|---|---|---|
-| Selalu 401 walau password benar | berkas htpasswd tak terbaca | `ls -l`, `chmod 640`, `chown root:www-data` |
-| `.htaccess` diabaikan | `AllowOverride None` | set `AllowOverride All` pada `<Directory>` |
-| `Require not ip` tidak bekerja | urutan/tanda kurung salah | bungkus dalam `<RequireAll>` |
-| 500 setelah edit | direktif tidak dikenal | `apache2ctl configtest`, cek `error.log` |
-| `server-status` 403 dari localhost | `Require ip 127.0.0.1` vs IPv6 | tambah `::1` |
-
----
 
 # TOPIK 3 — SECURE APACHE (HTTPS)
 
