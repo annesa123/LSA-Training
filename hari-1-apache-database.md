@@ -30,10 +30,9 @@ sudo mkdir -p /var/www/lab.local/public_html
 sudo mkdir -p /var/www/lab.local/logs
 ```
 
-vi  /var/www/lab.local/public_html/index.html
 ```bash
 
-  <h1> Selamat datang di www.lab.local </h1>
+echo "<h1> Selamat datang di www.lab.local </h1>" > /var/www/lab.local/public_html/index.html
 ```
 
 ```bash
