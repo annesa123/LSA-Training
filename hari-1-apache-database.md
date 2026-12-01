@@ -28,17 +28,17 @@ sudo systemctl is-enabled apache2
 sudo mkdir -p /var/www/lab.local/public_html
 sudo mkdir -p /var/www/lab.local/logs
 
-sudo tee /var/www/lab.local/public_html/index.html >/dev/null <<'EOF'
-<!doctype html>
+cat <<EOF> /var/www/lab.local/public_html/index.html
 <html lang="id">
 <head><meta charset="utf-8"><title>LAB — www.lab.local</title></head>
 <body>
-  <h1>Selamat datang di www.lab.local</h1>
-  <p>Web server Apache di Ubuntu 26.04 LTS </p>
+  <h1> Selamat datang di www.lab.local </h1>
+  <p>Web server Apache di Ubuntu 26.04 LTS</p>
   <p>Dibangun oleh: <strong>Peserta Pelatihan</strong></p>
 </body>
 </html>
 EOF
+
 
 sudo chown -R www-data:www-data /var/www/lab.local
 sudo chmod -R 755 /var/www/lab.local
