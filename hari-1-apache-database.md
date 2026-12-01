@@ -25,18 +25,21 @@ sudo systemctl is-enabled apache2
 **a. Siapkan direktori & konten**
 
 ```bash
+
 sudo mkdir -p /var/www/lab.local/public_html
 sudo mkdir -p /var/www/lab.local/logs
 ```
 
-```bash
 vi  /var/www/lab.local/public_html/index.html
+```bash
+
   <h1> Selamat datang di www.lab.local </h1>
   <p>Web server Apache di Ubuntu 26.04 LTS</p>
   <p>Dibangun oleh: <strong>Peserta Pelatihan</strong></p>
 ```
 
 ```bash
+
 sudo chown -R www-data:www-data /var/www/lab.local
 sudo chmod -R 755 /var/www/lab.local
 ```
