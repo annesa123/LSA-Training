@@ -34,8 +34,6 @@ vi  /var/www/lab.local/public_html/index.html
 ```bash
 
   <h1> Selamat datang di www.lab.local </h1>
-  <p>Web server Apache di Ubuntu 26.04 LTS</p>
-  <p>Dibangun oleh: <strong>Peserta Pelatihan</strong></p>
 ```
 
 ```bash
