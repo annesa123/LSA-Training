@@ -80,20 +80,6 @@ echo '<h1>404 — Halaman tidak ditemukan (lab.local)</h1>' | \
   sudo tee /var/www/lab.local/public_html/404.html
 ```
 
-**c. Uji tanpa DNS (penting!)**
-
-Karena DNS internal baru dibangun di Hari 3, gunakan `--resolve` atau
-`/etc/hosts`:
-
-```bash
-# dari srv-app
-curl -s --resolve www.lab.local:80:192.168.10.10 http://www.lab.local/ | grep -i selamat
-
-# dari client-win (PowerShell/CMD): entri hosts sudah ada, lalu
-curl.exe -I http://www.lab.local/
-```
-
-Dari `client-win`, buka browser → `http://www.lab.local`.
 
 ### 1.2.4 Memahami log
 
@@ -108,76 +94,7 @@ Format `combined`:
 192.168.10.101 - - [01/Dec/2026:09:12:44 +0700] "GET / HTTP/1.1" 200 412 "-" "Mozilla/5.0 ..."
 ```
 
-| Field | Arti |
-|---|---|
-| `%h` | alamat klien |
-| `%t` | waktu |
-| `"%r"` | request line |
-| `%>s` | status HTTP |
-| `%O` | byte terkirim |
-| `%{Referer}i` | asal halaman |
-| `%{User-Agent}i` | browser |
 
-Log rotation sudah otomatis lewat `/etc/logrotate.d/apache2`
-(harian, simpan 14, `reload` Apache setelah rotasi). Periksa:
-
-```bash
-cat /etc/logrotate.d/apache2
-sudo logrotate -d /etc/logrotate.d/apache2    # dry-run
-```
-
-### 1.2.5 Variabel dan tuning dasar
-
-`/etc/apache2/conf-available/lab-tuning.conf`:
-
-```apache
-# identitas server (jangan bocorkan versi)
-ServerTokens Prod
-ServerSignature Off
-
-# batas waktu & koneksi
-Timeout 60
-KeepAlive On
-MaxKeepAliveRequests 100
-KeepAliveTimeout 5
-
-# sembunyikan jejak
-TraceEnable Off
-FileETag MTime Size
-```
-
-```bash
-sudo a2enconf lab-tuning
-sudo apache2ctl configtest && sudo systemctl reload apache2
-curl -I http://www.lab.local | grep -i '^server'
-# → Server: Apache   (tanpa versi/OS)
-```
-
-## 1.3 Verifikasi
-
-| No | Perintah | Hasil yang diharapkan |
-|---|---|---|
-| 1 | `systemctl is-active apache2` | `active` |
-| 2 | `apache2ctl configtest` | `Syntax OK` |
-| 3 | `apache2ctl -S` | `namevhost www.lab.local` pada port 80 |
-| 4 | `curl -I http://www.lab.local` | `HTTP/1.1 200 OK` |
-| 5 | `curl -I http://www.lab.local/tidak-ada` | `404` + halaman kustom |
-| 6 | `curl -I http://192.168.10.10/` (Host header default) | tetap 200 (vhost default) |
-| 7 | `tail /var/www/lab.local/logs/access.log` | ada baris request Anda |
-
-## 1.4 Troubleshooting
-
-| Gejala | Penyebab | Solusi |
-|---|---|---|
-| `Syntax error on line ...` | typo direktif | baca `apache2ctl configtest`, perbaiki baris |
-| `Could not reliably determine FQDN` | `ServerName` global kosong | tambahkan `ServerName srv-app.lab.local` di `apache2.conf` |
-| Membuka IP menampilkan situs lain | urutan vhost: yang pertama jadi default | pakai `000-default.conf` atau matikan dengan `a2dissite 000-default` |
-| `403 Forbidden` | permission direktori / `Require` | cek `ls -ld`, `namei -l /var/www/...`, `Require all granted` |
-| `404` padahal file ada | `DocumentRoot` salah / vhost tidak aktif | `apache2ctl -S`, cek symlink di `sites-enabled` |
-| Perubahan tidak berefek | lupa reload / cache browser | `systemctl reload`, Ctrl+F5, uji dengan `curl` |
-| Port 80 sudah dipakai | nginx/daemon lain | `sudo ss -tlnp \| grep :80` |
-
----
 
 # TOPIK 2 — ACCESS CONFIGURATION
 
