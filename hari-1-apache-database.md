@@ -103,7 +103,7 @@ Format `combined`:
 
 ```bash
 sudo apt install -y apache2-utils
-sudo htpasswd /etc/apache2/.htpasswd budi        # tambah user
+sudo htpasswd -c /etc/apache2/.htpasswd budi        # tambah user
 sudo chown root:www-data /etc/apache2/.htpasswd
 sudo chmod 640 /etc/apache2/.htpasswd
 ```
